@@ -1,0 +1,6 @@
+{
+  "name": "GenStudio External GCP Storage DAM",
+  "id": "genstudio-external-gcp-dam",
+  "description": "External GCP Storage DAM",
+  "version": "0.0.1"
+}

@@ -1,0 +1,52 @@
+
+# package directories
+node_modules
+jspm_packages
+package-lock.json
+
+# build
+build
+dist
+.manifest-dist.yml
+
+# Config
+config.json
+.env*
+.aio
+
+# Adobe I/O console config
+console.json
+
+# Test output
+junit.xml
+
+# IDE & Temp
+.cache
+.idea
+.nyc_output
+.vscode
+coverage
+.aws.tmp.creds.json
+.wskdebug.props.tmp
+
+# Parcel
+.parcel-cache
+
+# OSX
+.DS_Store
+
+# yeoman
+.yo-repository
+
+# logs folder for aio-run-detached
+logs
+# AppBuilder config
+appbuilderconfig
+GSCreateCloneRefApp-257324-Production.json
+GSCreateUIXApp-257324-Production.json
+
+# Adobe credential files and deployment scripts
+563ScarletGrouse-3399078-Production.json
+929CyanAngelfish-3399078-Production.json
+*.tmp.creds.json
+deploy-*.sh
