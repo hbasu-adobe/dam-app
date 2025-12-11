@@ -13,11 +13,15 @@ governing permissions and limitations under the License.
 import { Text } from "@adobe/react-spectrum";
 import { register } from "@adobe/uix-guest";
 import { extensionId, ICON_DATA_URI, extensionLabel } from "../Constants";
-import { AppMetadata, Toggle, App } from "@adobe/genstudio-uix-sdk";
+import { AppMetadata, Toggle, App, ExtensionAuth, Asset } from "@adobe/genstudio-extensibility-sdk";
 import React, { Key } from "react";
+import { actionWebInvoke } from "../utils/actionWebInvoke";
+import actions from "../config.json";
+
+const UPLOAD_AND_GET_URL_ACTION = "genstudio-external-dam-app/upload-and-get-url";
+const ASSET_VIEWER_ROUTE = "/select-content-dialog";
 
 const getAppMetadata = (id: Key): AppMetadata => ({
-  // id: id.toString().includes("localhost") ? extensionId : id.toString(),
   id: id.toString(),
   label: extensionLabel,
   iconDataUri: ICON_DATA_URI,
@@ -27,13 +31,7 @@ const getAppMetadata = (id: Key): AppMetadata => ({
       name: "Email",
     },
   ],
-  extensionId: "deprecated",
-  // accounts: [
-  //   {
-  //     id: '12373425',
-  //     name: 'test account'
-  //   }
-  // ]
+  extensionId: extensionId,
 });
 
 const ExtensionRegistration = (): React.JSX.Element => {
@@ -50,10 +48,32 @@ const ExtensionRegistration = (): React.JSX.Element => {
           ],
           getApps: (id: string): App[] => [
             {
-              url: "#/select-content-dialog",
+              url: `#${ASSET_VIEWER_ROUTE}`,
               metadata: getAppMetadata(id),
             },
           ],
+          // DO NOT REMOVE THIS METHOD, IT IS USED BY GENSTUDIO
+          uploadAndGetUrl: async (
+            auth: ExtensionAuth,
+            asset: Asset
+          ): Promise<{
+            originalPath: string;
+            originalUrl: string;
+            thumbnailPath: string;
+            thumbnailUrl: string;
+          }> => {
+            return await actionWebInvoke(
+              actions[UPLOAD_AND_GET_URL_ACTION],
+              auth.imsToken,
+              auth.imsOrgId,
+              {
+                id: asset.id,
+                name: asset.name,
+                originalUrl: asset.externalAssetInfo.signedUrl,
+                thumbnailUrl: asset.externalAssetInfo.signedThumbnailUrl,
+              }
+            );
+          },
         },
       },
     });

@@ -22,8 +22,8 @@ import {
 import AssetCard from "./AssetCard";
 import AssetTypeFilter from "./AssetTypeFilter";
 import { useAssetActions } from "../hooks/useAssetActions";
-import { extensionId } from "../Constants";
-import { Asset, ExtensionRegistrationService } from "@adobe/genstudio-uix-sdk";
+import { extensionId, extensionLabel, ICON_DATA_URI } from "../Constants";
+import { Asset, SelectContentExtensionService } from "@adobe/genstudio-extensibility-sdk";
 import { attach } from "@adobe/uix-guest";
 import { DamAsset } from "../types";
 
@@ -48,9 +48,14 @@ export default function AssetViewer(): JSX.Element {
 
   const [guestConnection, setGuestConnection] = useState<any>(null);
 
+  /**
+   * Fetch assets when auth becomes available
+   */
   useEffect(() => {
-    fetchAssets();
-  }, [fetchAssets]);
+    if (auth) {
+      fetchAssets();
+    }
+  }, [auth, fetchAssets]);
 
   useEffect(() => {
     if (assets.length > 0 && !hasInitialLoad.current) {
@@ -59,12 +64,38 @@ export default function AssetViewer(): JSX.Element {
   }, [assets.length]);
 
   const convertToGenStudioAsset = (asset: DamAsset): Asset => {
+    // Helper to derive mimeType from fileType
+    const getMimeType = (fileType: string): string => {
+      const type = fileType?.toLowerCase();
+      const mimeTypes: Record<string, string> = {
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        gif: "image/gif",
+        webp: "image/webp",
+        svg: "image/svg+xml",
+        pdf: "application/pdf",
+        mp4: "video/mp4",
+        mov: "video/quicktime",
+      };
+      return mimeTypes[type] || `image/${type}`;
+    };
+
     return {
       id: asset.id,
       name: asset.name,
-      signedUrl: asset.url,
-      source: "S3",
-      sourceUrl: asset.url,
+      mimeType: asset.metadata?.contentType || getMimeType(asset.fileType),
+      size: asset.metadata?.size || 0,
+      externalAssetInfo: {
+        sourceUrl: asset.url,
+        signedUrl: asset.url,
+        signedThumbnailUrl: asset.thumbnailUrl,
+      },
+      extensionInfo: {
+        id: extensionId,
+        name: extensionLabel,
+        iconUrl: ICON_DATA_URI,
+      },
     };
   };
 
@@ -117,8 +148,9 @@ export default function AssetViewer(): JSX.Element {
 
   const handleAssetSelect = async (asset: DamAsset) => {
     const { selectionLimit } =
-      await ExtensionRegistrationService.selectContentExtensionSync(
-        guestConnection
+      await SelectContentExtensionService.sync(
+        guestConnection,
+        extensionId
       );
 
     const isSelected = selectedAssets.some((a) => a.id === asset.id);
@@ -136,7 +168,7 @@ export default function AssetViewer(): JSX.Element {
     if (!guestConnection) return;
 
     try {
-      await ExtensionRegistrationService.selectContentExtensionSetSelectedAssets(
+      SelectContentExtensionService.setSelectedAssets(
         guestConnection,
         extensionId,
         newSelectedAssets
@@ -175,8 +207,9 @@ export default function AssetViewer(): JSX.Element {
   useEffect(() => {
     const getAssets = async () => {
       const { selectedAssets } =
-        await ExtensionRegistrationService.selectContentExtensionSync(
-          guestConnection
+        await SelectContentExtensionService.sync(
+          guestConnection,
+          extensionId
         );
 
       if (selectedAssets) {

@@ -55,27 +55,26 @@ export const useAssetActions = (auth: Auth) => {
     setError(null);
 
     if (!auth) {
-      console.warn("No authentication available, using mock assets for development");
-      const mockAssets = getMockAssets();
-      
-      setBaseAssets(() => mockAssets);
-      setDisplayedAssets(() => mockAssets);
-      
-      const fileTypes = extractFileTypes(mockAssets);
-      setAvailableFileTypes(() => fileTypes);
-      
+      console.error("Authentication required to fetch assets - auth is null");
+      setError("Authentication required to fetch assets");
       setIsLoading(false);
       return;
     }
 
     try {
       const url = actions[SEARCH_ASSETS_ACTION];
+      console.log("Fetching assets from:", url);
+      console.log("Auth token present:", !!auth.imsToken);
+      console.log("Auth org:", auth.imsOrg);
+      
       const response = await actionWebInvoke(
         url,
         auth.imsToken,
         auth.imsOrg,
         params
       );
+
+      console.log("Response received:", response);
 
       if (response && typeof response === "object" && "assets" in response) {
         const validatedAssets = (response.assets as any[]).map(asset => ({
@@ -88,6 +87,7 @@ export const useAssetActions = (auth: Auth) => {
           dateCreated: asset.dateCreated || new Date().toISOString(),
           dateModified: asset.dateModified || new Date().toISOString(),
         }));
+        console.log("Validated assets count:", validatedAssets.length);
         setBaseAssets(validatedAssets);
         setDisplayedAssets(validatedAssets);
         
@@ -97,18 +97,12 @@ export const useAssetActions = (auth: Auth) => {
           updateAvailableFileTypes(validatedAssets);
         }
       } else {
-        const mockAssets = getMockAssets();
-        setBaseAssets(mockAssets);
-        setDisplayedAssets(mockAssets);
-        updateAvailableFileTypes(mockAssets);
+        console.error("Invalid response format:", response);
+        setError("Invalid response format from asset search");
       }
     } catch (err) {
-      console.warn("Error fetching assets:", err);
-      setError("Failed to fetch assets. Please try again.");
-      const mockAssets = getMockAssets();
-      setBaseAssets(mockAssets);
-      setDisplayedAssets(mockAssets);
-      updateAvailableFileTypes(mockAssets);
+      console.error("Error fetching assets:", err);
+      setError("Failed to fetch assets: " + (err as Error).message);
     } finally {
       setIsLoading(false);
     }

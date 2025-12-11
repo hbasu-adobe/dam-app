@@ -78,3 +78,12 @@ extensions:
               annotations:
                 require-adobe-auth: true
                 final: false
+            upload-and-get-url:
+              function: src/genstudiopem/actions/aio-lib-files/upload-and-get-url.js
+              web: "yes"
+              runtime: nodejs:22
+              inputs:
+                LOG_LEVEL: debug
+              annotations:
+                require-adobe-auth: true
+                final: false
